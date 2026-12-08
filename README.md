@@ -24,7 +24,7 @@ There is no app to install. Open the page on any phone or computer on the same n
 
 ## Set it up
 
-1. Open `ASCII_PACMAN.ino` in the Arduino IDE. The IDE asks to move it into a folder of the same name; accept.
+1. Open `ASCII_maze/ASCII_maze.ino` in the Arduino IDE.
 2. Select your ESP32 board and upload.
 3. On first boot the ESP32 opens a setup network called `ESP games`. Join it, pick your home WiFi in the page that opens, and enter its password. The ESP32 then restarts and joins your WiFi. The ESP32 needs a 2.4 GHz network.
 4. Open `http://espcatgames.local` in a browser on the same network. If your network blocks mDNS, use the ESP32's IP address from your router.
@@ -40,7 +40,7 @@ There is no app to install. Open the page on any phone or computer on the same n
 
 ## How the chasers decide
 
-Every tick, each chaser looks at the open squares next to it and steps to the one closest to the player in a straight line. While the chasers flee, they step to the square farthest from the player. This is a greedy one-step rule, not a path search.
+Every tick, each chaser looks at the open squares next to it and steps to the one closest to the player in a straight line. While the chasers flee, they step to the square farthest from the player. This is a greedy one-step rule, not a path search. A chaser never steps onto a square that another chaser holds, and it turns back only at a dead end.
 
 ## The ESP32 side
 
@@ -48,24 +48,32 @@ Every tick, each chaser looks at the open squares next to it and steps to the on
 |-------|--------------|
 | `GET /` | Serves the game page, stored in flash |
 | `GET /api/highscore` | Returns `{"score": N}` |
-| `/api/setscore?score=N` | Stores a new best score |
+| `POST /api/setscore?score=N` | Stores N if it is higher than the stored best. Returns 204, or 400 if N is missing, not a whole number, or negative |
 
-The best score is stored with the ESP32 `Preferences` library (namespace `pacman-data`, key `highscore`).
+The best score is stored with the ESP32 `Preferences` library (namespace `pacman-data`, key `highscore`). The namespace keeps its old name so that a stored best score survives an update.
+
+## Tests
+
+```
+node test/game.test.js
+```
+
+The test needs Node 18 or later and no packages. It reads the game script out of the sketch and runs it with a stub page, canvas and network. It checks level clears, contact between the player and a chaser, that the chasers stay on separate squares, the draw colours, and that the sketch and this README use no third-party game names.
+
+The test does not compile the firmware. The C++ part of `/api/setscore` is checked by reading the code.
 
 ## Known issues
 
-These were found in a code review and are being fixed:
-
-- From level 2, every dot eaten starts a new level, because the dot count is not reset.
-- The player can walk through a chaser, because contact is checked only after the chaser moves.
-- The three chasers merge into one on the first tick.
-- The large dot in the top-left corner is drawn black, so it cannot be seen.
-- `/api/setscore` stores any value from anyone on the network, so a lower score can replace the best score.
-- The page title and the splash screen still use the project's old name.
+- `/api/setscore` has no authentication. Anyone on the network can send a higher score. A lower score is refused.
 
 ## Layout
 
 ```
-ASCII_PACMAN.ino         the firmware, with the game page inside it
-ASCII_PAC1-3.jpeg        screenshots
+ASCII_maze/ASCII_maze.ino   the firmware, with the game page inside it
+test/game.test.js           game logic test
+ASCII_PAC1-3.jpeg           screenshots (taken before the rename, so they show the old title)
 ```
+
+## License
+
+MIT. See [LICENSE](LICENSE).
