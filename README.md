@@ -1,216 +1,71 @@
-# ASCII Maze-game Terminal
+<h1 align="center">ASCII Maze</h1>
 
-A retro-styled maze game running on ESP32 with a monochrome CRT terminal aesthetic. Play classic maze design game directly from your phone's browser!
+<p align="center">
+  <b>A maze chase game served by an ESP32 and played in a phone browser, with a green CRT-terminal look.</b>
+</p>
 
-## Features
+<p align="center">
+  <img alt="ESP32" src="https://img.shields.io/badge/board-ESP32-E7352C?logo=espressif&logoColor=white">
+  <img alt="Arduino" src="https://img.shields.io/badge/framework-Arduino-00878F?logo=arduino&logoColor=white">
+  <img alt="JavaScript" src="https://img.shields.io/badge/game-HTML5%20canvas-F7DF1E?logo=javascript&logoColor=black">
+</p>
 
-- **Classic Gameplay**: Navigate mazes, collect pellets, avoid ghosts
-- **CRT Terminal Aesthetic**: Green monochrome display with scanline effects
-- **Progressive Difficulty**: Speed increases with each level
-- **Power Pellets**: Turn the tables and chase ghosts
-- **High Score Persistence**: Scores saved to ESP32 flash memory
-- **WiFi Manager**: Easy setup via captive portal
-- **mDNS Support**: Access via `espcatgames.local`
-- **Mobile-Friendly**: Touch controls optimized for phones
+## What this is
 
-## Hardware Requirements
+The ESP32 joins your WiFi and serves one web page. The page holds the whole game: a 20 x 21 maze drawn on an HTML5 canvas, a player you steer with an on-screen D-pad, and three chasers that hunt you. The best score is kept in the ESP32's flash memory, so it survives a power cycle.
 
-- ESP32 (any variant - C3, S3, or classic)
-- USB cable for programming
-- Phone or computer with WiFi
+There is no app to install. Open the page on any phone or computer on the same network.
 
-## Quick Start
+## Hardware and software
 
-### 1. Flash the Firmware
-```bash
-# Using Arduino IDE
-Open ASCII_maze.ino and upload to ESP32
+- Any ESP32 board (classic, S3 or C3) and a USB cable
+- Arduino IDE or arduino-cli with the ESP32 core
+- Library: [WiFiManager](https://github.com/tzapu/WiFiManager) by tzapu
 
-# Or using PlatformIO
-pio run --target upload
+## Set it up
+
+1. Open `ASCII_PACMAN.ino` in the Arduino IDE. The IDE asks to move it into a folder of the same name; accept.
+2. Select your ESP32 board and upload.
+3. On first boot the ESP32 opens a setup network called `ESP games`. Join it, pick your home WiFi in the page that opens, and enter its password. The ESP32 then restarts and joins your WiFi. The ESP32 needs a 2.4 GHz network.
+4. Open `http://espcatgames.local` in a browser on the same network. If your network blocks mDNS, use the ESP32's IP address from your router.
+
+## How to play
+
+- Steer with the arrow buttons. Eat every dot to clear the level.
+- A small dot is worth 10 points.
+- A large dot is also worth 10 points and makes the chasers flee for 40 ticks. Catching a fleeing chaser is worth 200 points and sends it home.
+- A chaser that touches you while it is not fleeing ends the game.
+- One row near the middle is a tunnel: leave on one side and come back on the other.
+- Each level is faster. The tick time is `max(60 ms, 150 ms - level x 15 ms)`.
+
+## How the chasers decide
+
+Every tick, each chaser looks at the open squares next to it and steps to the one closest to the player in a straight line. While the chasers flee, they step to the square farthest from the player. This is a greedy one-step rule, not a path search.
+
+## The ESP32 side
+
+| Route | What it does |
+|-------|--------------|
+| `GET /` | Serves the game page, stored in flash |
+| `GET /api/highscore` | Returns `{"score": N}` |
+| `/api/setscore?score=N` | Stores a new best score |
+
+The best score is stored with the ESP32 `Preferences` library (namespace `pacman-data`, key `highscore`).
+
+## Known issues
+
+These were found in a code review and are being fixed:
+
+- From level 2, every dot eaten starts a new level, because the dot count is not reset.
+- The player can walk through a chaser, because contact is checked only after the chaser moves.
+- The three chasers merge into one on the first tick.
+- The large dot in the top-left corner is drawn black, so it cannot be seen.
+- `/api/setscore` stores any value from anyone on the network, so a lower score can replace the best score.
+- The page title and the splash screen still use the project's old name.
+
+## Layout
+
 ```
-
-### 2. WiFi Setup
-1. Power on the ESP32
-2. Connect to WiFi network: `ESP games`
-3. Configure your home WiFi in the captive portal
-4. ESP32 will restart and connect
-
-### 3. Play the Game
-Open browser and navigate to:
-- `http://espcatgames.local` (recommended)
-- Or use IP address shown in serial monitor
-
-## How to Play
-
-### Game Rules
-- **Objective**: Eat all pellets to advance to the next level
-- **Small Pellets**: Worth 10 points each
-- **Power Pellets**: Large pellets that let you eat ghosts (200 points)
-- **Ghost AI**: Blinky (red ghost) chases you intelligently
-- **Game Over**: Getting caught by a ghost when not powered up
-
-### Controls
-- **▲ ▼ ◀ ▶**: D-pad for movement
-- **EXIT**: Return to splash screen
-- **START**: Begin game from splash screen
-
-### Scoring
-- Small pellet: 10 points
-- Power pellet: 10 points + ghost vulnerability
-- Eating ghost: 200 points
-- High scores automatically saved
-
-## Game Mechanics
-
-### Level Progression
-- Complete maze by eating all pellets
-- Each level increases game speed
-- Speed formula: `max(60ms, 150ms - level × 15ms)`
-- Maze resets with same layout
-
-### Ghost Behavior
-- **Normal Mode**: Ghost chases player using shortest path
-- **Frightened Mode**: Ghost runs away from player (40 ticks)
-- Ghost respawns at center after being eaten
-
-### Maze Layout
-- 20×21 grid (200×210 pixels)
-- Walls, pellets, power pellets, and ghost house
-- Two tunnel passages on sides
-
-## Technical Details
-
-### Dependencies
-```cpp
-#include <WiFi.h>
-#include <WebServer.h>
-#include <WiFiManager.h>
-#include <ESPmDNS.h>
-#include <Preferences.h>
+ASCII_PACMAN.ino         the firmware, with the game page inside it
+ASCII_PAC1-3.jpeg        screenshots
 ```
-
-### API Endpoints
-- `GET /` - Main game interface
-- `GET /api/highscore` - Retrieve saved high score
-- `POST /api/setscore?score=XXX` - Save new high score
-
-### Storage
-High scores stored in NVS (Non-Volatile Storage):
-- Namespace: `pacman-data`
-- Key: `highscore`
-
-### Network Configuration
-- Default AP: `ESP games`
-- mDNS hostname: `espcatgames.local`
-- Web server port: 80
-
-## Customization
-
-### Change WiFi AP Name
-```cpp
-wm.autoConnect("YourGameName");
-```
-
-### Change mDNS Hostname
-```cpp
-MDNS.begin("yourhostname");
-// Access via: http://yourhostname.local
-```
-
-### Adjust Game Speed
-Modify in JavaScript:
-```javascript
-let gameSpeed = 150; // Starting speed in milliseconds
-gameSpeed = Math.max(60, 150 - (level * 15)); // Speed progression
-```
-
-### Modify Maze Layout
-Edit `mazeTemplate` array:
-- `0` = Empty space
-- `1` = Wall
-- `2` = Small pellet
-- `3` = Power pellet
-
-### Add More Ghosts
-Duplicate ghost object and AI logic:
-```javascript
-let pinky = { x: 10, y: 8, isFrightened: false };
-// Add movement logic in update()
-```
-
-## Troubleshooting
-
-### Can't Connect to WiFi
-- Check serial monitor (115200 baud) for status
-- Reset WiFi settings by reflashing
-- Ensure phone is on 2.4GHz network (ESP32 doesn't support 5GHz)
-
-### mDNS Not Working
-- Some networks block mDNS
-- Use IP address from serial monitor instead
-- On Android, install "Bonjour Browser" app
-
-### Game Runs Too Fast/Slow
-- Adjust `gameSpeed` variable
-- Check browser performance (try different browser)
-- Reduce CRT effects for better performance
-
-### High Score Not Saving
-- Check serial monitor for errors
-- Ensure preferences namespace initialized
-- Try erasing flash and reflashing
-
-## Development
-
-### File Structure
-```
-ASCII_PACMAN/
-├── ASCII_PACMAN.ino    # Main firmware
-└── README.md           # This file
-```
-
-### Adding Features Ideas
-- Multiple ghost personalities (Pinky, Inky, Clyde)
-- Fruit bonuses
-- Lives system
-- Sound effects via Web Audio API
-- Leaderboard with multiple scores
-- Different maze layouts per level
-- Multiplayer mode
-
-### Performance Optimization
-- Canvas is 200×210px for smooth rendering
-- Game loop uses `requestAnimationFrame`
-- Minimal DOM updates
-- Efficient pathfinding for ghost AI
-
-## Browser Compatibility
-
-Tested and working on:
-- Chrome/Edge (mobile & desktop)
-- Safari (iOS & macOS)
-- Firefox (mobile & desktop)
-
-## Credits
-
-Inspired by the original Pac-Man (1980) by Namco. This is a tribute implementation with a retro terminal aesthetic.
-
-## License
-
-Open source - modify and share freely!
-
-## Support
-
-For issues or questions:
-1. Check serial monitor output (115200 baud)
-2. Verify WiFi connection status
-3. Test with different browsers
-4. Check ESP32 has sufficient power supply
-
----
-
-**READY PLAYER ONE** 🕹️
-
-Press START to begin!
-# ASCII_maze
