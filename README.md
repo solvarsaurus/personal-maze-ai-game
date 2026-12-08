@@ -36,7 +36,7 @@ There is no app to install. Open the page on any phone or computer on the same n
 - A large dot is also worth 10 points and makes the chasers flee for 40 ticks. Catching a fleeing chaser is worth 200 points and sends it home.
 - A chaser that touches you while it is not fleeing ends the game.
 - One row near the middle is a tunnel: leave on one side and come back on the other.
-- Each level is faster. The tick time is `max(60 ms, 150 ms - level x 15 ms)`.
+- Each level is faster. Level 1 ticks every 150 ms. From level 2 the tick time is `max(60 ms, 150 ms - level x 15 ms)`.
 
 ## How the chasers decide
 
