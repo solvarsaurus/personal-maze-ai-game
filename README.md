@@ -1,10 +1,10 @@
 # ASCII Maze-game Terminal
 
-A retro-styled Pac-Man game running on ESP32 with a monochrome CRT terminal aesthetic. Play classic Pac-Man directly from your phone's browser!
+A retro-styled maze game running on ESP32 with a monochrome CRT terminal aesthetic. Play classic maze design game directly from your phone's browser!
 
 ## Features
 
-- **Classic Pac-Man Gameplay**: Navigate mazes, collect pellets, avoid ghosts
+- **Classic Gameplay**: Navigate mazes, collect pellets, avoid ghosts
 - **CRT Terminal Aesthetic**: Green monochrome display with scanline effects
 - **Progressive Difficulty**: Speed increases with each level
 - **Power Pellets**: Turn the tables and chase ghosts
@@ -24,7 +24,7 @@ A retro-styled Pac-Man game running on ESP32 with a monochrome CRT terminal aest
 ### 1. Flash the Firmware
 ```bash
 # Using Arduino IDE
-Open ASCII_PACMAN.ino and upload to ESP32
+Open ASCII_maze.ino and upload to ESP32
 
 # Or using PlatformIO
 pio run --target upload
@@ -213,4 +213,4 @@ For issues or questions:
 **READY PLAYER ONE** 🕹️
 
 Press START to begin!
-# ASCII_PACMAN
+# ASCII_maze
