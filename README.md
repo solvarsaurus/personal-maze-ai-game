@@ -1,4 +1,4 @@
-# ASCII PAC-MAN Terminal
+# ASCII Maze-game Terminal
 
 A retro-styled Pac-Man game running on ESP32 with a monochrome CRT terminal aesthetic. Play classic Pac-Man directly from your phone's browser!
 
