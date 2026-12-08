@@ -1,8 +1,9 @@
-<h1 align="center">ASCII Maze</h1>
-
 <p align="center">
-  <b>A maze chase game served by an ESP32 and played in a phone browser, with a green CRT-terminal look.</b>
+  <img src="docs/assets/logo.jpg" alt="Logo: the letter S with an ESP32 board, wires and an SSD" width="180">
 </p>
+
+<h1 align="center">ASCII Maze</h1>
+<p align="center"><b>A maze chase game served by an ESP32 and played in a phone browser, with a green CRT-terminal look.</b></p>
 
 <p align="center">
   <img alt="ESP32" src="https://img.shields.io/badge/board-ESP32-E7352C?logo=espressif&logoColor=white">
@@ -38,11 +39,47 @@ There is no app to install. Open the page on any phone or computer on the same n
 - One row near the middle is a tunnel: leave on one side and come back on the other.
 - Each level is faster. Level 1 ticks every 150 ms. From level 2 the tick time is `max(60 ms, 150 ms - level x 15 ms)`.
 
-## How the chasers decide
+## How it works
+
+```mermaid
+flowchart TD
+  subgraph Boot["ESP32 setup()"]
+    A{"Saved WiFi?"} -- no --> B["Open setup network 'ESP games'"] --> C[Join WiFi]
+    A -- yes --> C
+    C --> D["mDNS espcatgames.local, web server on port 80"]
+  end
+  subgraph Page["Browser: game page"]
+    F["GET /, press START"] --> G["resetLevel()"] --> H["GET /api/highscore"]
+    G --> I["tick(): move the player one square"]
+    I --> J{"Last dot eaten?"}
+    J -- yes --> K["level + 1, faster, resetLevel()"] --> L
+    J -- no --> L["Contact check, then each chaser steps and checks again"]
+    L --> M{"Contact?"}
+    M -- no --> N[Draw the frame]
+    M -- yes --> O{"Power timer > 0?"}
+    O -- yes --> P["+200, chaser goes home"] --> N
+    O -- no --> Q[Game over] --> N
+    N --> S{"Game over?"}
+    S -- "no, wait tick time" --> I
+    S -- yes --> T[Stop]
+  end
+  subgraph Store["ESP32 score store"]
+    R["POST /api/setscore"] --> U{"Whole number >= 0?"}
+    U -- no --> V[400]
+    U -- yes --> W{"Higher than stored?"}
+    W -- yes --> X[("NVS: highscore")] --> Y[204]
+    W -- no --> Y
+  end
+  D -.-> F
+  Q -.-> R
+  X -.-> H
+```
+
+### How the chasers decide
 
 Every tick, each chaser looks at the open squares next to it and steps to the one closest to the player in a straight line. While the chasers flee, they step to the square farthest from the player. This is a greedy one-step rule, not a path search. A chaser never steps onto a square that another chaser holds, and it turns back only at a dead end.
 
-## The ESP32 side
+### The ESP32 side
 
 | Route | What it does |
 |-------|--------------|
