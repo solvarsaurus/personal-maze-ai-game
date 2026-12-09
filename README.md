@@ -99,9 +99,12 @@ The test needs Node 18 or later and no packages. It reads the game script out of
 
 The test does not compile the firmware. The C++ part of `/api/setscore` is checked by reading the code.
 
+The firmware compiles with no warnings in the sketch for ESP32, ESP32-C3 and ESP32-S3 (arduino-cli 1.6.0, ESP32 core 4.0.0, WiFiManager 2.0.17).
+
 ## Known issues
 
 - `/api/setscore` has no authentication. Anyone on the network can send a higher score. A lower score is refused.
+- The fixed firmware compiles, but it has not been run on a board since the fixes.
 
 ## Layout
 
